@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+logs/
+*.log
+temp/
+exports/
+.env
+.env.*
