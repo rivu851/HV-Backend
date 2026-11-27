@@ -15,7 +15,11 @@ const schema = new mongoose.Schema(
       select: false,
       match: /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/,
     },
-    role: { type: String, enum: ['ADMIN', 'SUPER_ADMIN'], required: true },
+    role: {
+      type: String,
+      enum: ['ADMIN', 'SUPER_ADMIN', 'CUSTOMER'],
+      required: true,
+    },
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
     tokenVersion: {
       type: Number,

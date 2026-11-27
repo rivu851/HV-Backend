@@ -11,6 +11,8 @@ Node.js 24 and Express 5 REST API for the HV Nutrition supplement catalog. Each 
 5. Supply `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` to the seed command through the process environment. Use a masked prompt or secret manager and remove the password from the environment after seeding. The seed creates a `SUPER_ADMIN` account and leaves an existing account with that email intact.
 6. Run `npm run seed:admin`, then `npm run dev` for local development or `npm start` for a normal start.
 
+To provision a customer, supply `CUSTOMER_NAME`, `CUSTOMER_EMAIL`, and `CUSTOMER_PASSWORD` through the process environment and run `npm run seed:customer`. Use a masked prompt or secret manager and remove the password from the environment after seeding. An existing account with that email is left intact.
+
 On PowerShell, the masked input can be used as follows.
 
 ```powershell
@@ -94,6 +96,8 @@ All paths below are relative to `/api/v1`. JSON requests use `Content-Type: appl
 | `POST /verify/product/:token/scan`   | Records a scan event for an active product and QR                                                 |
 
 JWTs are signed with HS256 and checked for signature, issuer, audience, expiry, account status, role, and token version. Both `ADMIN` and `SUPER_ADMIN` can use the admin routes. Missing or invalid credentials return 401. An authenticated account outside those roles receives 403. There is no public admin registration.
+
+The login body accepts `accountType` as `ADMIN` or `CUSTOMER`. If supplied, it must match the stored account type. Customers can retrieve their profile, change their password, and sign out through the same account endpoints.
 
 ### Catalog and QR administration
 

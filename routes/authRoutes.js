@@ -23,7 +23,9 @@ export default function createAuthRoutes(config) {
   router.post('/login', limit, validate({ body: loginBody }), (req, res) =>
     login(req, res, config),
   );
-  router.use(authenticate(config), requireAdmin);
+  const requireAccount = (req, res, next) =>
+    req.user.role === 'CUSTOMER' ? next() : requireAdmin(req, res, next);
+  router.use(authenticate(config), requireAccount);
   router.get('/me', me);
   router.patch(
     '/change-password',

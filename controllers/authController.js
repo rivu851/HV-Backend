@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { invalidSession } from '../middlewares/authMiddleware.js';
+import { isAdminRole } from '../middlewares/adminMiddleware.js';
 import { generateJWT } from '../utils/generateJWT.js';
 import { comparePassword, hashPassword } from '../utils/passwordUtils.js';
 
@@ -21,9 +22,9 @@ export async function login(req, res, config) {
     throw new ApiError(
       503,
       'AUTH_UNAVAILABLE',
-      'Administrator authentication is not configured',
+      'Account authentication is not configured',
     );
-  const { email, password } = req.validated.body;
+  const { email, password, accountType } = req.validated.body;
   const user = await User.findOne({ email }).select('+password');
   if (!dummyHashes.has(config.BCRYPT_SALT_ROUNDS)) {
     dummyHashes.set(
@@ -40,8 +41,20 @@ export async function login(req, res, config) {
   );
   if (!valid || user?.status !== 'ACTIVE')
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  const actualType = isAdminRole(user.role) ? 'ADMIN' : user.role;
+  if (accountType && actualType !== accountType)
+    throw new ApiError(
+      403,
+      'ACCOUNT_TYPE_MISMATCH',
+      'Select the account type that matches your account',
+    );
   const updated = await User.findOneAndUpdate(
-    { _id: user._id, status: 'ACTIVE', tokenVersion: user.tokenVersion },
+    {
+      _id: user._id,
+      role: user.role,
+      status: 'ACTIVE',
+      tokenVersion: user.tokenVersion,
+    },
     { $set: { lastLoginAt: new Date() } },
     { returnDocument: 'after' },
   );
@@ -56,9 +69,7 @@ export async function login(req, res, config) {
 }
 
 export function me(req, res) {
-  res.json(
-    new ApiResponse('Administrator account retrieved', account(req.user)),
-  );
+  res.json(new ApiResponse('Account retrieved', account(req.user)));
 }
 
 export async function changePassword(req, res, config) {

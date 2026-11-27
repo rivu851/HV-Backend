@@ -11,6 +11,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed:admin": "node scripts/seedAdmin.js",
+    "seed:customer": "node scripts/seedAdmin.js --customer",
     "migrate:product-qr": "node scripts/migrateProductQR.js",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -14,6 +14,59 @@ import {
 
 useReplicaSet('hv_auth_tests', false);
 
+it('authenticates customers for their profile and keeps admin routes restricted', async () => {
+  const { api, config } = masterApp();
+  const admin = await testAdmin(config, 'ADMIN');
+  const customer = await User.create({
+    name: 'Test Customer',
+    email: 'customer@example.com',
+    password: (await User.findById(admin._id).select('+password')).password,
+    role: 'CUSTOMER',
+  });
+
+  for (const [user, accountType] of [
+    [admin, 'CUSTOMER'],
+    [customer, 'ADMIN'],
+  ]) {
+    const mismatch = await api
+      .post(authRoot + '/login')
+      .send({ email: user.email, password, accountType })
+      .expect(403);
+    expect(mismatch.body.code).toBe('ACCOUNT_TYPE_MISMATCH');
+    expect(mismatch.body).not.toHaveProperty('data.accessToken');
+  }
+
+  await api
+    .post(authRoot + '/login')
+    .send({ email: admin.email, password, accountType: 'ADMIN' })
+    .expect(200);
+  const login = await api
+    .post(authRoot + '/login')
+    .send({ email: customer.email, password, accountType: 'CUSTOMER' })
+    .expect(200);
+  const authorization = bearer(login.body.data.accessToken);
+  const profile = await api
+    .get(authRoot + '/me')
+    .set('Authorization', authorization)
+    .expect(200);
+  expect(profile.body.data).toMatchObject({
+    email: customer.email,
+    role: 'CUSTOMER',
+  });
+  await api
+    .get(adminRoot + '/products')
+    .set('Authorization', authorization)
+    .expect(403);
+  await api
+    .post(authRoot + '/logout-all')
+    .set('Authorization', authorization)
+    .expect(200);
+  await api
+    .get(authRoot + '/me')
+    .set('Authorization', authorization)
+    .expect(401);
+});
+
 it('logs in, returns a safe account, and protects administrative routes', async () => {
   const { api, config } = masterApp();
   const user = await testAdmin(config, 'ADMIN');

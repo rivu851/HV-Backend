@@ -3,11 +3,7 @@ import ApiError from '../utils/ApiError.js';
 import { verifyJWT } from '../utils/generateJWT.js';
 
 export const invalidSession = () =>
-  new ApiError(
-    401,
-    'UNAUTHORIZED',
-    'A valid administrator session is required',
-  );
+  new ApiError(401, 'UNAUTHORIZED', 'A valid account session is required');
 
 export default function authenticate(config) {
   return async (req, res, next) => {

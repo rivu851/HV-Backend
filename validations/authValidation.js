@@ -8,7 +8,11 @@ export const newPassword = z
   .min(12)
   .max(72)
   .refine(bcryptLength, 'Passwords must be at most 72 UTF-8 bytes');
-export const loginBody = z.strictObject({ email, password: currentPassword });
+export const loginBody = z.strictObject({
+  email,
+  password: currentPassword,
+  accountType: z.enum(['ADMIN', 'CUSTOMER']).optional(),
+});
 export const changePasswordBody = z
   .strictObject({ currentPassword, newPassword })
   .refine((input) => input.currentPassword !== input.newPassword, {
