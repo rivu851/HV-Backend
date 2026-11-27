@@ -14,6 +14,52 @@ import {
 
 useReplicaSet('hv_auth_tests', false);
 
+it('registers only customers and prevents duplicate accounts', async () => {
+  const { api, config } = masterApp();
+  const admin = await testAdmin(config);
+  const registration = {
+    name: 'New Customer',
+    email: 'signup@example.com',
+    password,
+  };
+  for (const extra of [{ role: 'ADMIN' }, { accountType: 'ADMIN' }]) {
+    await api
+      .post(authRoot + '/register')
+      .send({ ...registration, ...extra })
+      .expect(400);
+  }
+  await api
+    .post(authRoot + '/register')
+    .send({ ...registration, email: admin.email })
+    .expect(409);
+  const signup = await api
+    .post(authRoot + '/register')
+    .send(registration)
+    .expect(201);
+  expect(signup.body.data.user).toMatchObject({
+    email: registration.email,
+    role: 'CUSTOMER',
+  });
+  expect(signup.body.data.user).not.toHaveProperty('password');
+  const authorization = bearer(signup.body.data.accessToken);
+  await api
+    .get(authRoot + '/me')
+    .set('Authorization', authorization)
+    .expect(200);
+  await api
+    .get(adminRoot + '/products')
+    .set('Authorization', authorization)
+    .expect(403);
+  await api
+    .post(authRoot + '/register')
+    .send({ ...registration, email: registration.email.toUpperCase() })
+    .expect(409);
+  await api
+    .post(authRoot + '/login')
+    .send({ email: registration.email, password, accountType: 'CUSTOMER' })
+    .expect(200);
+});
+
 it('authenticates customers for their profile and keeps admin routes restricted', async () => {
   const { api, config } = masterApp();
   const admin = await testAdmin(config, 'ADMIN');
@@ -78,10 +124,6 @@ it('logs in, returns a safe account, and protects administrative routes', async 
   await api
     .post(authRoot + '/login')
     .send({ email: 'unknown@example.com', password })
-    .expect(401);
-  await api
-    .post(authRoot + '/register')
-    .send({ email: user.email, password })
     .expect(401);
   const token = await loginAs(api, user);
   const me = await api

@@ -3,6 +3,7 @@ import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { invalidSession } from '../middlewares/authMiddleware.js';
 import { isAdminRole } from '../middlewares/adminMiddleware.js';
+import { ensureIndexes } from '../utils/ensureIndexes.js';
 import { generateJWT } from '../utils/generateJWT.js';
 import { comparePassword, hashPassword } from '../utils/passwordUtils.js';
 
@@ -16,14 +17,43 @@ const account = ({ _id, name, email, role, status, lastLoginAt }) => ({
   lastLoginAt,
 });
 
-export async function login(req, res, config) {
-  res.set('Cache-Control', 'private, no-store');
+function requireAuthConfig(config) {
   if (!config.JWT_SECRET)
     throw new ApiError(
       503,
       'AUTH_UNAVAILABLE',
       'Account authentication is not configured',
     );
+}
+
+function sessionData(user, config) {
+  return {
+    accessToken: generateJWT(user, config),
+    expiresIn: config.JWT_EXPIRES_IN,
+    user: account(user),
+  };
+}
+
+export async function register(req, res, config) {
+  res.set('Cache-Control', 'private, no-store');
+  requireAuthConfig(config);
+  const { name, email, password } = req.validated.body;
+  await ensureIndexes(User);
+  const user = await User.create({
+    name,
+    email,
+    password: await hashPassword(password, config.BCRYPT_SALT_ROUNDS),
+    role: 'CUSTOMER',
+    lastLoginAt: new Date(),
+  });
+  res
+    .status(201)
+    .json(new ApiResponse('Account created', sessionData(user, config)));
+}
+
+export async function login(req, res, config) {
+  res.set('Cache-Control', 'private, no-store');
+  requireAuthConfig(config);
   const { email, password, accountType } = req.validated.body;
   const user = await User.findOne({ email }).select('+password');
   if (!dummyHashes.has(config.BCRYPT_SALT_ROUNDS)) {
@@ -59,13 +89,7 @@ export async function login(req, res, config) {
     { returnDocument: 'after' },
   );
   if (!updated) throw invalidSession();
-  res.json(
-    new ApiResponse('Logged in', {
-      accessToken: generateJWT(updated, config),
-      expiresIn: config.JWT_EXPIRES_IN,
-      user: account(updated),
-    }),
-  );
+  res.json(new ApiResponse('Logged in', sessionData(updated, config)));
 }
 
 export function me(req, res) {

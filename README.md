@@ -89,6 +89,7 @@ All paths below are relative to `/api/v1`. JSON requests use `Content-Type: appl
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `GET /`, `GET /health`, `GET /ready` | API information, liveness, and MongoDB readiness                                                  |
 | `POST /auth/login`                   | Accepts `email` and `password`, returns an access token, expiry in seconds, and safe user profile |
+| `POST /auth/register`                | Accepts `name`, `email`, and `password`. Creates a customer and returns a session with HTTP 201.  |
 | `GET /auth/me`                       | Returns the signed-in account                                                                     |
 | `PATCH /auth/change-password`        | Accepts `currentPassword` and `newPassword`, invalidates existing tokens                          |
 | `POST /auth/logout-all`              | Increments the account token version and invalidates all prior tokens                             |

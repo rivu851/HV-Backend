@@ -19,8 +19,9 @@ export const changePasswordBody = z
     path: ['newPassword'],
     message: 'Choose a different password',
   });
-export const seedBody = z.strictObject({
+export const registerBody = z.strictObject({
   name: z.string().trim().min(1).max(120),
   email,
   password: newPassword,
 });
+export const seedBody = registerBody;
