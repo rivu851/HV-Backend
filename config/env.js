@@ -67,13 +67,13 @@ const schema = z
     ),
     JWT_EXPIRES_IN: z
       .string()
-      .regex(/^\d{1,5}[smh]$/)
+      .regex(/^\d{1,7}[smhd]$/)
       .transform((value) => {
-        const units = { s: 1, m: 60, h: 3600 };
+        const units = { s: 1, m: 60, h: 3600, d: 86400 };
         return Number(value.slice(0, -1)) * units[value.at(-1)];
       })
-      .pipe(z.int().min(1).max(3600))
-      .prefault('1h'),
+      .pipe(z.int().min(1).max(30 * 86400))
+      .prefault('30d'),
     JWT_ISSUER: z
       .string()
       .trim()

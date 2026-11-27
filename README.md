@@ -34,7 +34,7 @@ try {
 | `CORS_ORIGINS`                                              | `http://localhost:5173`. Comma-separated exact frontend origins. Empty disables cross-origin requests.                       |
 | `VERIFICATION_BASE_URL`                                     | `http://localhost:5173`. Set to the final public HTTPS customer frontend base in production.                                 |
 | `JWT_SECRET`                                                | Required in production. Without it, development health and public verification can run, and admin login reports unavailable. |
-| `JWT_EXPIRES_IN`                                            | `1h`. A duration in whole seconds, minutes, or hours up to one hour.                                                         |
+| `JWT_EXPIRES_IN`                                            | `30d`. A duration in whole seconds, minutes, hours, or days up to 30 days.                                                         |
 | `JWT_ISSUER`, `JWT_AUDIENCE`                                | `hv-nutrition-backend`, `hv-nutrition-admin`.                                                                                |
 | `BCRYPT_SALT_ROUNDS`                                        | `12`. Allowed range 10–14.                                                                                                   |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`           | `900000` and `100` requests per client per window.                                                                           |
@@ -166,7 +166,7 @@ Scans are recorded events. They may include repeats by the same customer. The QR
 
 ## Frontend integration
 
-1. For the admin dashboard, call `POST /api/v1/auth/login` over HTTPS. Keep the short-lived access token in memory and send it in the `Authorization` header. After expiry, password change, or logout-all, prompt the administrator to log in again.
+1. For the admin dashboard, call `POST /api/v1/auth/login` over HTTPS. Send the access token in the `Authorization` header and store it securely for the configured session lifetime. After expiry, password change, or logout-all, prompt the administrator to log in again.
 2. Create the category, then send its ID with the product form. Store the returned QR metadata in the page state. To reopen an existing product, fetch its QR metadata. For an older product without a QR, call its generation endpoint.
 3. Use authenticated Fetch or Axios requests for preview, PNG, SVG, and PDF. The preview can use a temporary object URL. For downloads, use the filename from `Content-Disposition` or a known safe fallback. Revoke object URLs after use. Never place JWTs in a URL.
 4. For printable quantities, add `?copies=24` or the selected count to the PDF endpoint. Use bulk export when the selection spans products.
